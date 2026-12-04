@@ -1,7 +1,12 @@
 
--- VOIDMATE SFA V4 | DARK PURPLE EDITION
--- LocalScript for your own Roblox experience / authorized test place.
--- Demo ESP only marks objects tagged "VoidMateDemoAnimal".
+--[[
+    VOIDMATE SFA V5
+    NEON DASHBOARD
+    LocalScript for your own Roblox experience.
+
+    Demo ESP only displays objects explicitly tagged:
+    "VoidMateDemoAnimal"
+]]
 
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
@@ -9,229 +14,536 @@ local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 local CollectionService = game:GetService("CollectionService")
 
-local player = Players.LocalPlayer
-local playerGui = player:WaitForChild("PlayerGui")
+local Player = Players.LocalPlayer
+local PlayerGui = Player:WaitForChild("PlayerGui")
 
-local PURPLE = Color3.fromRGB(145, 70, 255)
-local DARK = Color3.fromRGB(15, 12, 24)
-local PANEL = Color3.fromRGB(25, 19, 39)
-local LIGHT = Color3.fromRGB(205, 175, 255)
-local WHITE = Color3.fromRGB(245, 240, 255)
+local C = {
+    Background = Color3.fromRGB(13, 10, 21),
+    Panel = Color3.fromRGB(25, 19, 39),
+    PanelLight = Color3.fromRGB(37, 27, 55),
+    Purple = Color3.fromRGB(145, 75, 255),
+    Neon = Color3.fromRGB(190, 130, 255),
+    White = Color3.fromRGB(245, 240, 255),
+    Muted = Color3.fromRGB(160, 145, 180),
+    Green = Color3.fromRGB(100, 230, 160)
+}
 
+local sessionStart = os.clock()
 local espEnabled = false
-local opened = false
-local startedAt = os.clock()
+local menuOpen = false
 local markers = {}
 
-local old = playerGui:FindFirstChild("VoidMateV4")
-if old then old:Destroy() end
-
-local gui = Instance.new("ScreenGui")
-gui.Name = "VoidMateV4"
-gui.ResetOnSpawn = false
-gui.IgnoreGuiInset = true
-gui.Parent = playerGui
-
-local function corner(object, radius)
-    local c = Instance.new("UICorner")
-    c.CornerRadius = UDim.new(0, radius)
-    c.Parent = object
+local oldGui = PlayerGui:FindFirstChild("VoidMateV5")
+if oldGui then
+    oldGui:Destroy()
 end
 
-local function stroke(object, color, thickness)
-    local s = Instance.new("UIStroke")
-    s.Color = color
-    s.Thickness = thickness or 1
-    s.Transparency = 0.15
-    s.Parent = object
+local function create(class, properties, parent)
+    local object = Instance.new(class)
+
+    for key, value in pairs(properties) do
+        object[key] = value
+    end
+
+    object.Parent = parent
+    return object
 end
 
-local function makeButton(parent, text, position, size)
-    local b = Instance.new("TextButton")
-    b.Size = size
-    b.Position = position
-    b.BackgroundColor3 = PANEL
-    b.Text = text
-    b.TextColor3 = WHITE
-    b.TextSize = 14
-    b.Font = Enum.Font.GothamSemibold
-    b.AutoButtonColor = false
-    b.Parent = parent
-    corner(b, 9)
-    stroke(b, PURPLE, 1)
-    return b
+local function round(object, radius)
+    create("UICorner", {
+        CornerRadius = UDim.new(0, radius)
+    }, object)
 end
 
--- Floating V button
-local floating = makeButton(
-    gui,
-    "V",
-    UDim2.new(1, -62, 0, 18),
-    UDim2.fromOffset(46, 46)
-)
-floating.BackgroundColor3 = PURPLE
-floating.TextSize = 22
-stroke(floating, LIGHT, 2)
+local function outline(object, color, thickness)
+    create("UIStroke", {
+        Color = color,
+        Thickness = thickness or 1,
+        Transparency = 0.2
+    }, object)
+end
+
+local function tween(object, duration, properties)
+    TweenService:Create(
+        object,
+        TweenInfo.new(duration, Enum.EasingStyle.Quart, Enum.EasingDirection.Out),
+        properties
+    ):Play()
+end
+
+local gui = create("ScreenGui", {
+    Name = "VoidMateV5",
+    ResetOnSpawn = false,
+    IgnoreGuiInset = true,
+    ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+}, PlayerGui)
+
+-- Floating icon
+
+local floating = create("TextButton", {
+    Name = "FloatingButton",
+    Size = UDim2.fromOffset(48, 48),
+    Position = UDim2.new(1, -64, 0, 18),
+    BackgroundColor3 = C.Purple,
+    Text = "V",
+    TextColor3 = C.White,
+    TextSize = 23,
+    Font = Enum.Font.GothamBold,
+    AutoButtonColor = false
+}, gui)
+
+round(floating, 13)
+outline(floating, C.Neon, 2)
 
 -- Main window
-local main = Instance.new("Frame")
-main.Name = "MainWindow"
-main.Size = UDim2.fromOffset(330, 390)
-main.Position = UDim2.new(0.5, -165, 0.5, -195)
-main.BackgroundColor3 = DARK
-main.Visible = false
-main.Parent = gui
-corner(main, 14)
-stroke(main, PURPLE, 2)
 
-local sizeLimit = Instance.new("UISizeConstraint")
-sizeLimit.MinSize = Vector2.new(270, 340)
-sizeLimit.MaxSize = Vector2.new(390, 480)
-sizeLimit.Parent = main
+local main = create("Frame", {
+    Name = "Main",
+    Size = UDim2.fromOffset(340, 420),
+    Position = UDim2.new(0.5, -170, 0.5, -210),
+    BackgroundColor3 = C.Background,
+    Visible = false
+}, gui)
+
+round(main, 16)
+outline(main, C.Purple, 2)
+
+create("UISizeConstraint", {
+    MinSize = Vector2.new(270, 350),
+    MaxSize = Vector2.new(400, 500)
+}, main)
 
 -- Header
-local header = Instance.new("Frame")
-header.Size = UDim2.new(1, 0, 0, 54)
-header.BackgroundColor3 = PANEL
-header.Parent = main
-corner(header, 14)
 
-local title = Instance.new("TextLabel")
-title.Size = UDim2.new(1, -65, 1, 0)
-title.Position = UDim2.fromOffset(15, 0)
-title.BackgroundTransparency = 1
-title.Text = "VOIDMATE  /  SFA V4"
-title.TextColor3 = LIGHT
-title.TextSize = 16
-title.Font = Enum.Font.GothamBold
-title.TextXAlignment = Enum.TextXAlignment.Left
-title.Parent = header
+local header = create("Frame", {
+    Size = UDim2.new(1, 0, 0, 58),
+    BackgroundColor3 = C.Panel
+}, main)
 
-local close = makeButton(
-    header,
-    "×",
-    UDim2.new(1, -43, 0, 9),
-    UDim2.fromOffset(32, 32)
-)
-close.TextSize = 22
+round(header, 16)
 
--- Tabs
-local tabs = Instance.new("Frame")
-tabs.Size = UDim2.new(1, -20, 0, 38)
-tabs.Position = UDim2.fromOffset(10, 64)
-tabs.BackgroundTransparency = 1
-tabs.Parent = main
+local heading = create("TextLabel", {
+    Size = UDim2.new(1, -65, 1, 0),
+    Position = UDim2.fromOffset(16, 0),
+    BackgroundTransparency = 1,
+    Text = "VOIDMATE  V5",
+    TextColor3 = C.Neon,
+    TextSize = 17,
+    Font = Enum.Font.GothamBold,
+    TextXAlignment = Enum.TextXAlignment.Left
+}, header)
 
-local tabNames = {"Main", "ESP", "Settings", "Info"}
-local tabButtons = {}
+local close = create("TextButton", {
+    Size = UDim2.fromOffset(34, 34),
+    Position = UDim2.new(1, -44, 0, 12),
+    BackgroundColor3 = C.PanelLight,
+    Text = "×",
+    TextColor3 = C.White,
+    TextSize = 23,
+    Font = Enum.Font.GothamBold,
+    AutoButtonColor = false
+}, header)
+
+round(close, 9)
+
+-- Navigation
+
+local nav = create("Frame", {
+    Size = UDim2.new(1, -20, 0, 38),
+    Position = UDim2.fromOffset(10, 68),
+    BackgroundTransparency = 1
+}, main)
+
+local pageNames = {"Dashboard", "ESP", "Settings", "Info"}
 local pages = {}
+local navButtons = {}
 
-local content = Instance.new("Frame")
-content.Size = UDim2.new(1, -20, 1, -115)
-content.Position = UDim2.fromOffset(10, 108)
-content.BackgroundTransparency = 1
-content.Parent = main
+local content = create("Frame", {
+    Size = UDim2.new(1, -20, 1, -120),
+    Position = UDim2.fromOffset(10, 112),
+    BackgroundTransparency = 1
+}, main)
 
-for i, name in ipairs(tabNames) do
-    local button = makeButton(
-        tabs,
-        name,
-        UDim2.new((i - 1) * 0.25, 2, 0, 0),
-        UDim2.new(0.25, -4, 1, 0)
-    )
-    button.TextSize = 11
-    tabButtons[name] = button
+for i, name in ipairs(pageNames) do
+    local button = create("TextButton", {
+        Size = UDim2.new(0.25, -4, 1, 0),
+        Position = UDim2.new((i - 1) * 0.25, 2, 0, 0),
+        BackgroundColor3 = C.Panel,
+        Text = name,
+        TextColor3 = C.White,
+        TextSize = 10,
+        Font = Enum.Font.GothamSemibold,
+        AutoButtonColor = false
+    }, nav)
 
-    local page = Instance.new("Frame")
-    page.Name = name
-    page.Size = UDim2.fromScale(1, 1)
-    page.BackgroundTransparency = 1
-    page.Visible = false
-    page.Parent = content
+    round(button, 8)
+    navButtons[name] = button
+
+    local page = create("Frame", {
+        Name = name,
+        Size = UDim2.fromScale(1, 1),
+        BackgroundTransparency = 1,
+        Visible = false
+    }, content)
+
     pages[name] = page
 end
 
-local function label(parent, text, y, height)
-    local l = Instance.new("TextLabel")
-    l.Size = UDim2.new(1, -12, 0, height or 34)
-    l.Position = UDim2.fromOffset(6, y)
-    l.BackgroundTransparency = 1
-    l.Text = text
-    l.TextColor3 = WHITE
-    l.TextSize = 14
-    l.Font = Enum.Font.Gotham
-    l.TextWrapped = true
-    l.TextXAlignment = Enum.TextXAlignment.Left
-    l.Parent = parent
-    return l
+local function makeLabel(parent, text, y, height, color, textSize)
+    return create("TextLabel", {
+        Size = UDim2.new(1, -12, 0, height),
+        Position = UDim2.fromOffset(6, y),
+        BackgroundTransparency = 1,
+        Text = text,
+        TextColor3 = color or C.White,
+        TextSize = textSize or 14,
+        Font = Enum.Font.Gotham,
+        TextWrapped = true,
+        TextXAlignment = Enum.TextXAlignment.Left
+    }, parent)
 end
 
--- Main page
-label(pages.Main, "Welcome to VoidMate.", 12, 30)
-label(pages.Main, "Dark Purple Edition", 48, 26)
-label(pages.Main, "Interface status: ONLINE", 94, 28)
+local function makeCard(parent, y, height)
+    local card = create("Frame", {
+        Size = UDim2.new(1, -8, 0, height),
+        Position = UDim2.fromOffset(4, y),
+        BackgroundColor3 = C.Panel
+    }, parent)
 
-local fpsLabel = label(pages.Main, "FPS: --", 145, 28)
-local timerLabel = label(pages.Main, "Session: 00:00", 180, 28)
+    round(card, 11)
+    outline(card, C.PanelLight, 1)
+
+    return card
+end
+
+-- Dashboard
+
+makeLabel(
+    pages.Dashboard,
+    "CONTROL CENTER",
+    8,
+    27,
+    C.Neon,
+    16
+)
+
+local fpsCard = makeCard(pages.Dashboard, 48, 72)
+
+makeLabel(fpsCard, "PERFORMANCE", 8, 20, C.Muted, 10)
+
+local fpsValue = makeLabel(
+    fpsCard,
+    "-- FPS",
+    29,
+    30,
+    C.White,
+    20
+)
+
+local timeCard = makeCard(pages.Dashboard, 132, 72)
+
+makeLabel(timeCard, "SESSION TIME", 8, 20, C.Muted, 10)
+
+local timeValue = makeLabel(
+    timeCard,
+    "00:00",
+    29,
+    30,
+    C.White,
+    20
+)
+
+local statusCard = makeCard(pages.Dashboard, 216, 55)
+
+makeLabel(
+    statusCard,
+    "●  INTERFACE ONLINE",
+    12,
+    30,
+    C.Green,
+    13
+)
+
+makeLabel(
+    pages.Dashboard,
+    "NEON PURPLE EDITION",
+    286,
+    25,
+    C.Muted,
+    10
+)
+
+-- Animated toggle component
+
+local function makeToggle(parent, text, y, callback)
+    local card = makeCard(parent, y, 55)
+
+    makeLabel(card, text, 12, 30, C.White, 13)
+
+    local switch = create("TextButton", {
+        Size = UDim2.fromOffset(48, 26),
+        Position = UDim2.new(1, -59, 0.5, -13),
+        BackgroundColor3 = C.PanelLight,
+        Text = "",
+        AutoButtonColor = false
+    }, card)
+
+    round(switch, 20)
+
+    local knob = create("Frame", {
+        Size = UDim2.fromOffset(20, 20),
+        Position = UDim2.fromOffset(3, 3),
+        BackgroundColor3 = C.White
+    }, switch)
+
+    round(knob, 20)
+
+    local enabled = false
+
+    local function update(value)
+        enabled = value
+
+        tween(switch, 0.18, {
+            BackgroundColor3 = enabled and C.Purple or C.PanelLight
+        })
+
+        tween(knob, 0.18, {
+            Position = enabled
+                and UDim2.fromOffset(25, 3)
+                or UDim2.fromOffset(3, 3)
+        })
+
+        callback(enabled)
+    end
+
+    switch.MouseButton1Click:Connect(function()
+        update(not enabled)
+    end)
+
+    return {
+        Set = update,
+        Get = function()
+            return enabled
+        end
+    }
+end
 
 -- ESP page
-label(pages.ESP, "DEMO ESP", 8, 30)
-label(pages.ESP, "Marks only test objects tagged with VoidMateDemoAnimal.", 42, 58)
 
-local espButton = makeButton(
+makeLabel(
     pages.ESP,
-    "Demo Animal Markers: OFF",
-    UDim2.fromOffset(5, 115),
-    UDim2.new(1, -10, 0, 42)
+    "DEMO ESP",
+    8,
+    28,
+    C.Neon,
+    16
+)
+
+makeLabel(
+    pages.ESP,
+    "Test objects only. Use the tag VoidMateDemoAnimal.",
+    42,
+    48,
+    C.Muted,
+    11
 )
 
 -- Settings page
-label(pages.Settings, "INTERFACE SETTINGS", 10, 30)
-label(pages.Settings, "Drag the top bar to move the window.", 52, 45)
-label(pages.Settings, "Use the V button to open or hide the menu.", 105, 45)
+
+makeLabel(
+    pages.Settings,
+    "INTERFACE SETTINGS",
+    8,
+    28,
+    C.Neon,
+    15
+)
+
+makeLabel(
+    pages.Settings,
+    "Move the menu by dragging the top bar.",
+    48,
+    42,
+    C.White,
+    12
+)
+
+makeLabel(
+    pages.Settings,
+    "Tap the V icon to open or close the interface.",
+    98,
+    45,
+    C.White,
+    12
+)
 
 -- Info page
-label(pages.Info, "VOIDMATE SFA V4", 10, 30)
-label(pages.Info, "A custom interface for authorized Roblox projects.", 50, 55)
-label(pages.Info, "Demo ESP does not reveal hidden game objects.", 112, 55)
 
-local function showTab(name)
-    for tabName, page in pairs(pages) do
-        page.Visible = tabName == name
-        tabButtons[tabName].BackgroundColor3 =
-            tabName == name and PURPLE or PANEL
+makeLabel(
+    pages.Info,
+    "VOIDMATE SFA V5",
+    8,
+    30,
+    C.Neon,
+    16
+)
+
+makeLabel(
+    pages.Info,
+    "NEON DASHBOARD EDITION",
+    44,
+    28,
+    C.White,
+    12
+)
+
+makeLabel(
+    pages.Info,
+    "Designed for authorized Roblox projects and test environments.",
+    85,
+    65,
+    C.Muted,
+    12
+)
+
+makeLabel(
+    pages.Info,
+    "Demo ESP does not detect hidden objects in public games.",
+    158,
+    65,
+    C.Muted,
+    12
+)
+
+local function selectPage(name)
+    for pageName, page in pairs(pages) do
+        page.Visible = pageName == name
+
+        tween(navButtons[pageName], 0.15, {
+            BackgroundColor3 = pageName == name
+                and C.Purple
+                or C.Panel
+        })
     end
 end
 
-for name, button in pairs(tabButtons) do
+for name, button in pairs(navButtons) do
     button.MouseButton1Click:Connect(function()
-        showTab(name)
+        selectPage(name)
     end)
 end
 
-showTab("Main")
+selectPage("Dashboard")
 
--- Open / close animation
-local function setOpen(value)
-    opened = value
+-- Demo ESP
+
+local function getPart(object)
+    if object:IsA("BasePart") then
+        return object
+    end
+
+    if object:IsA("Model") then
+        return object.PrimaryPart
+            or object:FindFirstChildWhichIsA("BasePart", true)
+    end
+
+    return nil
+end
+
+local function removeMarker(object)
+    if markers[object] then
+        markers[object]:Destroy()
+        markers[object] = nil
+    end
+end
+
+local function addMarker(object)
+    if markers[object] then return end
+
+    local part = getPart(object)
+    if not part then return end
+
+    local billboard = create("BillboardGui", {
+        Name = "VoidMateDemoMarker",
+        Adornee = part,
+        Size = UDim2.fromOffset(155, 34),
+        StudsOffset = Vector3.new(0, 3, 0),
+        AlwaysOnTop = true,
+        MaxDistance = 250
+    }, PlayerGui)
+
+    local text = create("TextLabel", {
+        Size = UDim2.fromScale(1, 1),
+        BackgroundColor3 = C.Background,
+        BackgroundTransparency = 0.1,
+        TextColor3 = C.Neon,
+        TextSize = 12,
+        Font = Enum.Font.GothamBold,
+        Text = object.Name
+    }, billboard)
+
+    round(text, 8)
+    outline(text, C.Purple, 1)
+
+    markers[object] = billboard
+end
+
+local function refreshMarkers()
+    if not espEnabled then
+        for object in pairs(markers) do
+            removeMarker(object)
+        end
+        return
+    end
+
+    for _, object in ipairs(
+        CollectionService:GetTagged("VoidMateDemoAnimal")
+    ) do
+        if object:IsDescendantOf(workspace) then
+            addMarker(object)
+        end
+    end
+
+    for object in pairs(markers) do
+        if not object:IsDescendantOf(workspace)
+            or not CollectionService:HasTag(
+                object,
+                "VoidMateDemoAnimal"
+            ) then
+            removeMarker(object)
+        end
+    end
+end
+
+local espToggle = makeToggle(
+    pages.ESP,
+    "Demo Animal Markers",
+    105,
+    function(enabled)
+        espEnabled = enabled
+        refreshMarkers()
+    end
+)
+
+-- Menu animations
+
+local function setMenu(value)
+    menuOpen = value
 
     if value then
         main.Visible = true
-        main.Size = UDim2.fromOffset(300, 350)
-        TweenService:Create(
-            main,
-            TweenInfo.new(0.2, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
-            {Size = UDim2.fromOffset(330, 390)}
-        ):Play()
+        main.Size = UDim2.fromOffset(310, 390)
+
+        tween(main, 0.22, {
+            Size = UDim2.fromOffset(340, 420)
+        })
     else
-        local tween = TweenService:Create(
-            main,
-            TweenInfo.new(0.15),
-            {Size = UDim2.fromOffset(300, 350)}
-        )
-        tween:Play()
-        tween.Completed:Once(function()
-            if not opened then
+        tween(main, 0.16, {
+            Size = UDim2.fromOffset(310, 390)
+        })
+
+        task.delay(0.17, function()
+            if not menuOpen then
                 main.Visible = false
             end
         end)
@@ -239,22 +551,23 @@ local function setOpen(value)
 end
 
 floating.MouseButton1Click:Connect(function()
-    setOpen(not opened)
+    setMenu(not menuOpen)
 end)
 
 close.MouseButton1Click:Connect(function()
-    setOpen(false)
+    setMenu(false)
 end)
 
--- Drag window: mouse and touch
+-- Mobile and mouse dragging
+
 local dragging = false
 local dragStart
 local startPosition
-local dragInput
 
 header.InputBegan:Connect(function(input)
     if input.UserInputType == Enum.UserInputType.MouseButton1
         or input.UserInputType == Enum.UserInputType.Touch then
+
         dragging = true
         dragStart = input.Position
         startPosition = main.Position
@@ -267,17 +580,14 @@ header.InputBegan:Connect(function(input)
     end
 end)
 
-header.InputChanged:Connect(function(input)
+UserInputService.InputChanged:Connect(function(input)
+    if not dragging then return end
+
     if input.UserInputType == Enum.UserInputType.MouseMovement
         or input.UserInputType == Enum.UserInputType.Touch then
-        dragInput = input
-    end
-end)
 
-UserInputService.InputChanged:Connect(function(input)
-    if dragging and (input == dragInput
-        or input.UserInputType == Enum.UserInputType.Touch) then
         local delta = input.Position - dragStart
+
         main.Position = UDim2.new(
             startPosition.X.Scale,
             startPosition.X.Offset + delta.X,
@@ -287,137 +597,65 @@ UserInputService.InputChanged:Connect(function(input)
     end
 end)
 
--- Demo ESP: explicitly tagged test models only
-local function removeMarker(model)
-    local marker = markers[model]
-    if marker then
-        marker:Destroy()
-        markers[model] = nil
-    end
-end
+-- Performance and session timer
 
-local function getTargetPart(model)
-    if model:IsA("BasePart") then
-        return model
-    end
-
-    if model:IsA("Model") then
-        return model.PrimaryPart or model:FindFirstChildWhichIsA("BasePart", true)
-    end
-
-    return nil
-end
-
-local function addMarker(model)
-    if markers[model] then return end
-
-    local part = getTargetPart(model)
-    if not part then return end
-
-    local billboard = Instance.new("BillboardGui")
-    billboard.Name = "VoidMateDemoMarker"
-    billboard.Adornee = part
-    billboard.Size = UDim2.fromOffset(150, 36)
-    billboard.StudsOffset = Vector3.new(0, 3, 0)
-    billboard.AlwaysOnTop = true
-    billboard.MaxDistance = 250
-    billboard.Enabled = true
-    billboard.Parent = playerGui
-
-    local textLabel = Instance.new("TextLabel")
-    textLabel.Size = UDim2.fromScale(1, 1)
-    textLabel.BackgroundColor3 = DARK
-    textLabel.BackgroundTransparency = 0.15
-    textLabel.TextColor3 = LIGHT
-    textLabel.TextSize = 13
-    textLabel.Font = Enum.Font.GothamBold
-    textLabel.Text = model.Name
-    textLabel.Parent = billboard
-    corner(textLabel, 7)
-    stroke(textLabel, PURPLE, 1)
-
-    markers[model] = billboard
-end
-
-local function refreshMarkers()
-    if not espEnabled then
-        for model in pairs(markers) do
-            removeMarker(model)
-        end
-        return
-    end
-
-    for _, model in ipairs(CollectionService:GetTagged("VoidMateDemoAnimal")) do
-        if model:IsDescendantOf(workspace) then
-            addMarker(model)
-        end
-    end
-
-    for model in pairs(markers) do
-        if not model:IsDescendantOf(workspace)
-            or not CollectionService:HasTag(model, "VoidMateDemoAnimal") then
-            removeMarker(model)
-        end
-    end
-end
-
-espButton.MouseButton1Click:Connect(function()
-    espEnabled = not espEnabled
-    espButton.Text = "Demo Animal Markers: " ..
-        (espEnabled and "ON" or "OFF")
-    espButton.BackgroundColor3 = espEnabled and PURPLE or PANEL
-    refreshMarkers()
-end)
-
--- FPS, session timer and marker refresh
+local frameCount = 0
 local elapsed = 0
-local frames = 0
-local lastRefresh = 0
+local refreshElapsed = 0
 
 RunService.RenderStepped:Connect(function(dt)
+    frameCount += 1
     elapsed += dt
-    frames += 1
+    refreshElapsed += dt
 
     if elapsed >= 1 then
-        fpsLabel.Text = "FPS: " .. tostring(math.floor(frames / elapsed))
+        fpsValue.Text = tostring(
+            math.floor(frameCount / elapsed)
+        ) .. " FPS"
+
+        frameCount = 0
         elapsed = 0
-        frames = 0
     end
 
-    local seconds = math.floor(os.clock() - startedAt)
+    local seconds = math.floor(os.clock() - sessionStart)
     local minutes = math.floor(seconds / 60)
     local remaining = seconds % 60
-    timerLabel.Text = string.format(
-        "Session: %02d:%02d",
+
+    timeValue.Text = string.format(
+        "%02d:%02d",
         minutes,
         remaining
     )
 
-    lastRefresh += dt
-    if lastRefresh >= 0.5 then
-        lastRefresh = 0
+    if refreshElapsed >= 0.5 then
+        refreshElapsed = 0
+
         if espEnabled then
             refreshMarkers()
         end
     end
 
     if espEnabled then
-        local character = player.Character
-        local root = character and character:FindFirstChild("HumanoidRootPart")
+        local character = Player.Character
+        local root = character
+            and character:FindFirstChild("HumanoidRootPart")
 
         if root then
-            for model, marker in pairs(markers) do
-                local part = getTargetPart(model)
-                local textObject = marker:FindFirstChildWhichIsA("TextLabel")
+            for object, marker in pairs(markers) do
+                local part = getPart(object)
+                local text = marker:FindFirstChildWhichIsA("TextLabel")
 
-                if part and textObject then
-                    local distance = (root.Position - part.Position).Magnitude
-                    textObject.Text = model.Name .. "  [" ..
-                        tostring(math.floor(distance)) .. "m]"
+                if part and text then
+                    local distance = (
+                        root.Position - part.Position
+                    ).Magnitude
+
+                    text.Text = object.Name .. " [" ..
+                        math.floor(distance) .. "m]"
                 end
             end
         end
     end
 end)
 
-print("VOIDMATE SFA V4 loaded successfully.")
+print("VOIDMATE SFA V5 - NEON DASHBOARD loaded.")
